@@ -100,4 +100,13 @@ assert.ok(
 const categoryIndex = readFileSync(new URL('../src/app/categories/page.tsx', import.meta.url), 'utf8');
 assert.match(categoryIndex, /href=\{`\/categories\/\$\{c\.slug\}`\}/);
 
-console.log('SEO program: 30 assertions OK');
+const productPageSource = readFileSync(
+  new URL('../src/app/produit/[slug]/page.tsx', import.meta.url),
+  'utf8'
+);
+const productSeoSource = readFileSync(new URL('../src/lib/product-seo.ts', import.meta.url), 'utf8');
+assert.match(productPageSource, /resolveCanonicalSlug\(product\.slug,[\s\S]*canonicalSlug/);
+assert.match(productSeoSource, /\['Pouvoir calorifique', product\.calorificValue\]/);
+assert.match(productSeoSource, /calorificValue\?: string \| null/);
+
+console.log('SEO program: 33 assertions OK');

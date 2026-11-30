@@ -25,6 +25,7 @@ export interface SeoProduct {
   woodType?: string | null;
   logLength?: string | null;
   humidityRate?: string | null;
+  calorificValue?: string | null;
   weightKg?: number | null;
   seoTitle?: string | null;
   seoDescription?: string | null;
@@ -105,6 +106,7 @@ export function productJsonLd(
     ['Type de bois', product.woodType],
     ['Longueur des bûches', product.logLength],
     ['Taux d’humidité', product.humidityRate],
+    ['Pouvoir calorifique', product.calorificValue],
   ].filter(([, value]) => Boolean(value));
 
   return {

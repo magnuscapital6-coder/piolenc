@@ -16,6 +16,7 @@ import {
   sharedOpenGraph,
 } from '@/lib/seo';
 import { productDescription, productImageUrls, productJsonLd } from '@/lib/product-seo';
+import { resolveCanonicalSlug } from '@/lib/seo-program';
 import { JsonLd, breadcrumbJsonLd } from '@/lib/structured-data';
 
 export const dynamic = 'force-dynamic';
@@ -61,7 +62,8 @@ export async function generateMetadata({
 
   const title = (product.seoTitle || product.name).trim();
   const description = productDescription(product);
-  const url = absoluteUrl(`/produit/${product.slug}`);
+  const canonicalSlug = resolveCanonicalSlug(product.slug, product.canonicalSlug ? { [product.slug]: product.canonicalSlug } : {});
+  const url = absoluteUrl(`/produit/${canonicalSlug}`);
   const images = productImageUrls(product);
   const shareImages = images.length ? images.slice(0, 4) : [defaultShareImage(seo, settings)];
 
@@ -114,17 +116,24 @@ export default async function ProductDetailPage({
   const imageCredits = getImageCredits(slug, productImages);
 
   const seo = await getSeoSettings();
+  const canonicalSlug = resolveCanonicalSlug(product.slug, product.canonicalSlug ? { [product.slug]: product.canonicalSlug } : {});
   const structuredData = [
-    productJsonLd(product, {
-      brand: seo.merchantBrand || settings.companyName || settings.siteName,
-      sellerName: settings.companyName || settings.siteName,
-      categoryName: product.category?.name,
-      reviews: product.reviews,
-    }),
+    productJsonLd(
+      { ...product, slug: canonicalSlug },
+      {
+        brand: seo.merchantBrand || settings.companyName || settings.siteName,
+        sellerName: settings.companyName || settings.siteName,
+        categoryName: product.category?.name,
+        reviews: product.reviews,
+      }
+    ),
     breadcrumbJsonLd([
       { name: 'Accueil', path: '/' },
-      { name: 'Boutique', path: '/boutique' },
-      { name: product.name, path: `/produit/${product.slug}` },
+      {
+        name: product.category?.name || 'Catégories',
+        path: product.category ? `/categories/${product.category.slug}` : '/categories',
+      },
+      { name: product.name, path: `/produit/${canonicalSlug}` },
     ]),
   ];
 
