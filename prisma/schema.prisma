@@ -539,3 +539,16 @@ model SeoSetting {
   updatedAt                  DateTime @updatedAt
   createdAt                  DateTime @default(now())
 }
+
+// Réglages commerciaux pilotés depuis /admin/commerce. Table à une seule ligne
+// (id "default-commerce"), séparée de SiteSetting dont l'enregistrement réécrit
+// toute la ligne. Valeurs neutres : appliquer la migration ne change rien au site.
+model CommerceSetting {
+  id                  String   @id @default("default-commerce")
+  freeShippingEnabled Boolean  @default(false)
+  vatMode             String   @default("PER_PRODUCT") // PER_PRODUCT | GLOBAL | DISABLED
+  globalVatRate       Float?
+
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+}
