@@ -43,6 +43,8 @@ const PUBLIC_PAGES: Array<{ path: string; priority: number; changeFrequency: Cha
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
   const seo = await getSeoSettings();
+  // Interrupteur global /admin/seo : sans indexation, aucun plan de site.
+  if (!seo.allowIndexing) return [];
   // Une page « masquée de Google » dans /admin/seo porte noindex : l'annoncer
   // dans le plan de site serait contradictoire (erreur dans Search Console).
   const visiblePages = PUBLIC_PAGES.filter((page) => !seo.pageMeta[page.path]?.noindex);
@@ -51,17 +53,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // page 404 (voir src/app/produit/[slug]/page.tsx) et n'a donc plus rien à
   // faire dans un plan de site, sous peine d'être signalée comme une erreur
   // d'exploration.
-  const products = await prisma.product.findMany({
-    where: { isActive: true },
-    select: { slug: true, updatedAt: true },
-    orderBy: { updatedAt: 'desc' },
-  });
+  const [products, categories] = await Promise.all([
+    prisma.product.findMany({
+      where: { isActive: true },
+      select: { slug: true, updatedAt: true },
+      orderBy: { updatedAt: 'desc' },
+    }),
+    prisma.category.findMany({
+      where: { isActive: true },
+      select: { slug: true, updatedAt: true },
+      orderBy: { displayOrder: 'asc' },
+    }),
+  ]);
 
   return [
     ...visiblePages.map((page) => ({
       url: `${siteUrl}${page.path}`,
       changeFrequency: page.changeFrequency,
       priority: page.priority,
+    })),
+    ...categories.map((category) => ({
+      url: `${siteUrl}/categories/${category.slug}`,
+      lastModified: category.updatedAt,
+      changeFrequency: 'weekly' as ChangeFrequency,
+      priority: 0.6,
     })),
     ...products.map((product) => ({
       url: `${siteUrl}/produit/${product.slug}`,

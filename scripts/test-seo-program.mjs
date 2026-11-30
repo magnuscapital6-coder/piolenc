@@ -82,4 +82,10 @@ const seoSource = readFileSync(new URL('../src/lib/seo.ts', import.meta.url), 'u
 assert.match(seoSource, /title:\s*\{\s*absolute:\s*title\s*\}/, 'buildPageMetadata doit utiliser un titre absolu');
 assert.match(seoSource, /withSiteName\(title,\s*settings\.siteName\)/, 'shareTitle doit utiliser withSiteName');
 
-console.log('SEO program: 23 assertions OK');
+const sitemapSource = readFileSync(new URL('../src/app/sitemap.ts', import.meta.url), 'utf8');
+const robotsSource = readFileSync(new URL('../src/app/robots.ts', import.meta.url), 'utf8');
+assert.match(sitemapSource, /if \(!seo\.allowIndexing\) return \[\]/);
+assert.match(sitemapSource, /\/categories\/\$\{category\.slug\}/);
+assert.match(robotsSource, /if \(!seo\.allowIndexing\)/);
+
+console.log('SEO program: 26 assertions OK');

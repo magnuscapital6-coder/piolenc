@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { getSiteUrl } from '@/lib/site-url';
+import { getSeoSettings } from '@/lib/seo';
 
 // Les zones privées (compte, commande, suivi, backoffice) sont fermées par code,
 // pas seulement par ces directives : robots.txt ne fait qu'éviter aux robots de
@@ -7,8 +8,14 @@ import { getSiteUrl } from '@/lib/site-url';
 // de site soit celle du déploiement courant et non celle lue à la compilation.
 export const dynamic = 'force-dynamic';
 
-export default function robots(): MetadataRoute.Robots {
+export default async function robots(): Promise<MetadataRoute.Robots> {
   const siteUrl = getSiteUrl();
+  const seo = await getSeoSettings();
+
+  // L'interrupteur global doit fermer robots.txt autant que les métadonnées.
+  if (!seo.allowIndexing) {
+    return { rules: [{ userAgent: '*', disallow: '/' }] };
+  }
 
   return {
     rules: [
