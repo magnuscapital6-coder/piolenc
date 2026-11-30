@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { getSiteSettings } from '@/lib/settings';
-import { calculateShippingFee } from '@/lib/pricing';
+import { getCommerceSettings } from '@/lib/commerce';
+import { calculateShippingFee, resolveItemVatRate, resolveShippingVatRate } from '@/lib/pricing';
 import { dispatchTransactionalEmail, generateEmailTemplate } from '@/lib/email';
 import { getCurrentUser } from '@/lib/auth';
 import { availableStock as getAvailableStock } from '@/lib/stock';
@@ -17,6 +18,7 @@ export async function POST(request: Request) {
   try {
     const user = await getCurrentUser();
     const siteSettings = await getSiteSettings();
+    const commerce = await getCommerceSettings();
     const body = await request.json();
 
     const {
@@ -130,7 +132,8 @@ export async function POST(request: Request) {
 
       const effectivePriceTTC =
         dbProduct.promoPrice && dbProduct.promoPrice > 0 ? dbProduct.promoPrice : dbProduct.priceTTC;
-      const vatMultiplier = 1 + dbProduct.vatRate / 100;
+      const effectiveVatRate = resolveItemVatRate(dbProduct.vatRate, commerce);
+      const vatMultiplier = 1 + effectiveVatRate / 100;
       const effectivePriceHT = Number((effectivePriceTTC / vatMultiplier).toFixed(2));
 
       const lineTotalTTC = Number((effectivePriceTTC * requestedQty).toFixed(2));
@@ -180,12 +183,17 @@ export async function POST(request: Request) {
         itemsCount: totalItemsCount,
         totalWeightKg,
         // Le supplément « accès difficile » ne s'applique que si le client a
-        // déclaré explicitement une contrainte (pente ou camion non accessible),
-        // jamais parce que l'information d'accessibilité est absente.
+        // déclaré explicitement une contrainte (pente ou camion non accessible).
         difficultAccess: accessibility?.steepSlope === true || accessibility?.heavyTruckAccessible === false,
       },
       calculatedSubtotalTTC,
-      siteSettings.freeShippingThreshold
+      siteSettings.freeShippingThreshold,
+      {
+        freeShippingEnabled: commerce.freeShippingEnabled,
+        vatDisabled: commerce.vatMode === 'DISABLED',
+        vatRateOverride:
+          commerce.vatMode === 'GLOBAL' ? resolveShippingVatRate(shippingAddress.country, commerce) : undefined,
+      }
     );
 
     let calculatedDiscount = 0.0;
