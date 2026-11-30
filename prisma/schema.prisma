@@ -193,17 +193,20 @@ model Address {
 }
 
 model Category {
-  id            String    @id @default(uuid())
-  slug          String    @unique
-  name          String
-  description   String
-  imageUrl      String?
-  displayOrder  Int       @default(0)
-  isActive      Boolean   @default(true)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id             String    @id @default(uuid())
+  slug           String    @unique
+  name           String
+  description    String
+  imageUrl       String?
+  displayOrder   Int       @default(0)
+  isActive       Boolean   @default(true)
+  seoTitle       String?
+  seoDescription String?
+  content        String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
-  products      Product[]
+  products       Product[]
 }
 
 model Product {
@@ -237,6 +240,7 @@ model Product {
   leadTimeDays          Int       @default(4)
   seoTitle              String?
   seoDescription        String?
+  canonicalSlug         String?
   isActive              Boolean   @default(true)
   categoryId            String
   createdAt             DateTime  @default(now())

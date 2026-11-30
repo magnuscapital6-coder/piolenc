@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   withSiteName,
   makeProductSeoTitle,
@@ -49,4 +50,10 @@ assert.equal(ld['@type'], 'FAQPage');
 assert.equal(ld.mainEntity[0].name, 'Q ?');
 assert.equal(ld.mainEntity[0].acceptedAnswer.text, 'R.');
 
-console.log('SEO program: 13 assertions OK');
+const schema = readFileSync(new URL('../prisma/schema.prisma', import.meta.url), 'utf8');
+assert.match(schema, /model Category \{[^}]*seoTitle\s+String\?/, 'Category.seoTitle manquant');
+assert.match(schema, /model Category \{[^}]*seoDescription\s+String\?/, 'Category.seoDescription manquant');
+assert.match(schema, /model Category \{[^}]*content\s+String\?/, 'Category.content manquant');
+assert.match(schema, /model Product \{[^}]*canonicalSlug\s+String\?/, 'Product.canonicalSlug manquant');
+
+console.log('SEO program: 17 assertions OK');
