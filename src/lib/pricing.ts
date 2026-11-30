@@ -3,6 +3,8 @@
  * Enforces strict verification: never trusts client pricing.
  */
 
+import type { CommerceSettingsData } from './commerce-types';
+
 export interface TaxRule {
   countryCode: string;
   woodVatRate: number; // e.g. 5.5% in FR, 7% in DE, 6% in BE, 8.1% in CH
@@ -55,7 +57,33 @@ export interface DeliveryCalculationInput {
   difficultAccess?: boolean;
 }
 
-export function calculateShippingFee(input: DeliveryCalculationInput, subtotalTTC: number, freeShippingThreshold = 650): {
+export interface ShippingOptions {
+  freeShippingEnabled?: boolean;
+  vatRateOverride?: number | null;
+  vatDisabled?: boolean;
+}
+
+/** Taux appliqué aux articles : global si défini, sinon taux du produit. */
+export function resolveItemVatRate(productVatRate: number, commerce: CommerceSettingsData): number {
+  if (commerce.vatMode === 'DISABLED') return 0;
+  if (commerce.vatMode === 'GLOBAL') return commerce.globalVatRate ?? 0;
+  return typeof productVatRate === 'number' ? productVatRate : 5.5;
+}
+
+/** Taux appliqué à la livraison : global si défini, sinon taux standard du pays. */
+export function resolveShippingVatRate(countryCode: string, commerce: CommerceSettingsData): number {
+  if (commerce.vatMode === 'DISABLED') return 0;
+  if (commerce.vatMode === 'GLOBAL') return commerce.globalVatRate ?? 0;
+  const rule = COUNTRY_TAX_RULES[(countryCode || '').toUpperCase()] || COUNTRY_TAX_RULES.FR;
+  return rule.standardVatRate;
+}
+
+export function calculateShippingFee(
+  input: DeliveryCalculationInput,
+  subtotalTTC: number,
+  freeShippingThreshold = 650,
+  options: ShippingOptions = {}
+): {
   shippingFeeHT: number;
   shippingFeeTTC: number;
   vatRate: number;
@@ -66,7 +94,6 @@ export function calculateShippingFee(input: DeliveryCalculationInput, subtotalTT
   const country = input.countryCode.toUpperCase();
   const taxRule = COUNTRY_TAX_RULES[country] || COUNTRY_TAX_RULES.FR;
 
-  // Base shipping tariff per country
   let baseRateEUR = 49.0;
   let perPalletRateEUR = 18.0;
   let estimatedDays = 4;
@@ -83,30 +110,33 @@ export function calculateShippingFee(input: DeliveryCalculationInput, subtotalTT
     estimatedDays = 4;
     carrierName = 'Geodis Eurofirst';
   } else if (country === 'CH') {
-    baseRateEUR = 89.0; // Douane + transport spécifique Suisse
+    baseRateEUR = 89.0;
     perPalletRateEUR = 28.0;
     estimatedDays = 6;
     carrierName = 'Schenker Suisse Transports';
   }
 
-  // Difficult access supplement (narrow street, mountain zone, steep slope)
-  const difficultAccessSupplementEUR = input.difficultAccess ? 35.0 : 0.0;
-
-  // Free shipping condition (applicable within France and Belgium above threshold)
-  const isFreeEligible = (country === 'FR' || country === 'BE') && subtotalTTC >= freeShippingThreshold;
+  const freeForAll = options.freeShippingEnabled === true;
+  // Le supplément accès difficile est offert lui aussi quand l'admin a activé
+  // la livraison gratuite sur toute la plateforme.
+  const difficultAccessSupplementEUR = input.difficultAccess && !freeForAll ? 35.0 : 0.0;
+  const isFreeEligible =
+    freeForAll || ((country === 'FR' || country === 'BE') && subtotalTTC >= freeShippingThreshold);
 
   let feeEUR = 0;
-  if (!isFreeEligible) {
+  if (freeForAll) {
+    feeEUR = 0;
+  } else if (!isFreeEligible) {
     const additionalUnits = Math.max(0, input.itemsCount - 1);
     feeEUR = baseRateEUR + additionalUnits * perPalletRateEUR + difficultAccessSupplementEUR;
   } else if (difficultAccessSupplementEUR > 0) {
-    // Difficult access remains billable even when base freight is offered
     feeEUR = difficultAccessSupplementEUR;
   }
 
-  // Convert to local currency (e.g. CHF for Switzerland)
   const feeLocalCurrency = Number((feeEUR * taxRule.exchangeRateFromEUR).toFixed(2));
-  const vatRate = taxRule.standardVatRate;
+  const vatRate = options.vatDisabled
+    ? 0
+    : options.vatRateOverride ?? taxRule.standardVatRate;
   const shippingFeeHT = Number((feeLocalCurrency / (1 + vatRate / 100)).toFixed(2));
   const shippingFeeTTC = feeLocalCurrency;
 
