@@ -3,8 +3,10 @@
 import React, { useState } from 'react';
 import { Truck, MapPin, Clock, ShieldCheck, Check, Info } from 'lucide-react';
 import { calculateShippingFee, formatPrice } from '@/lib/pricing';
+import { useCommerceSettings } from '@/lib/use-commerce-settings';
 
 export default function ShippingEstimator() {
+  const { settings: commerce } = useCommerceSettings();
   const [country, setCountry] = useState<string>('FR');
   const [postalCode, setPostalCode] = useState<string>('75008');
   const [palletsCount, setPalletsCount] = useState<number>(1);
@@ -21,7 +23,13 @@ export default function ShippingEstimator() {
       totalWeightKg: estimatedWeight,
       difficultAccess,
     },
-    sampleSubtotalTTC
+    sampleSubtotalTTC,
+    650,
+    {
+      freeShippingEnabled: commerce.freeShippingEnabled,
+      vatDisabled: commerce.vatMode === 'DISABLED',
+      vatRateOverride: commerce.vatMode === 'GLOBAL' ? (commerce.globalVatRate ?? 0) : undefined,
+    }
   );
 
   return (
@@ -144,11 +152,13 @@ export default function ShippingEstimator() {
 
             {/* Price display */}
             <div className="bg-white p-4 rounded-lg border border-subtleBorder text-center mb-4">
-              {result.isEligibleForFreeShipping && !difficultAccess ? (
+              {result.isEligibleForFreeShipping ? (
                 <div>
                   <span className="font-poppins font-semibold text-xl text-statusSuccess">LIVRAISON OFFERTE</span>
                   <p className="text-[11px] text-secondaryText mt-1">
-                    Offre applicable dès 650 € d&apos;achat en France et Belgique.
+                    {commerce.freeShippingEnabled
+                      ? 'Offre applicable à toutes les commandes, tous pays confondus.'
+                      : 'Offre applicable dès 650 € d’achat en France et Belgique.'}
                   </p>
                 </div>
               ) : (
@@ -157,7 +167,9 @@ export default function ShippingEstimator() {
                     {formatPrice(result.shippingFeeTTC, country === 'CH' ? 'CHF' : 'EUR')}
                   </span>
                   <span className="text-[11px] text-secondaryText block mt-0.5">
-                    TTC (dont TVA {result.vatRate}%)
+                    {commerce.vatMode === 'DISABLED'
+                      ? 'TTC, sans TVA'
+                      : `TTC (dont TVA ${result.vatRate}%)`}
                   </span>
                 </div>
               )}

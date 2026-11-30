@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
 import { formatPrice } from '@/lib/pricing';
 import { PLACEHOLDER_IMAGE } from '@/lib/images';
+import { useCommerceSettings } from '@/lib/use-commerce-settings';
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, Truck } from 'lucide-react';
 
 export default function CartDrawer() {
@@ -18,11 +19,15 @@ export default function CartDrawer() {
     totalItemsCount,
   } = useCart();
 
+  const { settings: commerce } = useCommerceSettings();
+
   if (!isCartDrawerOpen) return null;
 
   const freeShippingThreshold = 650;
-  const remainingForFreeShipping = Math.max(0, freeShippingThreshold - subtotalTTC);
-  const progressPercent = Math.min(100, Math.round((subtotalTTC / freeShippingThreshold) * 100));
+  const remainingForFreeShipping = commerce.freeShippingEnabled ? 0 : Math.max(0, freeShippingThreshold - subtotalTTC);
+  const progressPercent = commerce.freeShippingEnabled
+    ? 100
+    : Math.min(100, Math.round((subtotalTTC / freeShippingThreshold) * 100));
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden font-sans">
@@ -57,17 +62,21 @@ export default function CartDrawer() {
             <div className="flex items-center space-x-2 text-xs font-medium text-forest-dark mb-2">
               <Truck className="w-4 h-4 text-forest shrink-0" />
               <span>
-                {remainingForFreeShipping > 0
-                  ? `Plus que ${formatPrice(remainingForFreeShipping)} pour la livraison offerte (France/Belgique)`
-                  : 'Livraison offerte appliquée à votre commande'}
+                {commerce.freeShippingEnabled
+                  ? 'Livraison offerte sur toute la plateforme.'
+                  : remainingForFreeShipping > 0
+                    ? `Plus que ${formatPrice(remainingForFreeShipping)} pour la livraison offerte (France/Belgique)`
+                    : 'Livraison offerte appliquée à votre commande'}
               </span>
             </div>
-            <div className="w-full bg-forest-200/60 rounded-full h-1.5 overflow-hidden">
-              <div
-                className="bg-forest h-1.5 rounded-full transition-all duration-300"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
+            {!commerce.freeShippingEnabled && (
+              <div className="w-full bg-forest-200/60 rounded-full h-1.5 overflow-hidden">
+                <div
+                  className="bg-forest h-1.5 rounded-full transition-all duration-300"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
+            )}
           </div>
 
           {/* Items List */}

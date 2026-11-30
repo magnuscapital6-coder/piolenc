@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { getSiteSettings } from '@/lib/settings';
+import { getCommerceSettings } from '@/lib/commerce';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { formatPrice } from '@/lib/pricing';
@@ -24,6 +25,7 @@ export default async function ShopPage({
 }) {
   const { categorie, longueur } = await searchParams;
   const settings = await getSiteSettings();
+  const commerce = await getCommerceSettings();
   const categories = await prisma.category.findMany();
 
   const whereCondition: any = { isActive: true };
@@ -121,7 +123,9 @@ export default async function ShopPage({
 
             {/* Reassurance reminder */}
             <div className="p-3 bg-ivory rounded-md border border-subtleBorder space-y-1">
-              <span className="font-medium text-primaryText block">Livraison offerte dès 650 €</span>
+              <span className="font-medium text-primaryText block">
+                {commerce.freeShippingEnabled ? 'Livraison offerte sur toute la plateforme' : 'Livraison offerte dès 650 €'}
+              </span>
               <p className="text-[11px] text-secondaryText leading-normal">
                 Offre applicable en France métropolitaine et Belgique pour tout panachage de palettes.
               </p>

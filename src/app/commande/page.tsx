@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
 import { formatPrice, calculateShippingFee } from '@/lib/pricing';
+import { useCommerceSettings } from '@/lib/use-commerce-settings';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import DeliveryAccessModal from '@/components/DeliveryAccessModal';
@@ -24,6 +25,7 @@ import {
 export default function CheckoutPage() {
   const router = useRouter();
   const { items, subtotalTTC, subtotalHT, totalItemsCount, clearCart } = useCart();
+  const { settings: commerce } = useCommerceSettings();
 
   // Customer Contact Fields
   const [firstName, setFirstName] = useState('');
@@ -89,7 +91,13 @@ export default function CheckoutPage() {
       totalWeightKg: totalItemsCount * 900,
       difficultAccess: accessibility.steepSlope || !accessibility.heavyTruckAccessible,
     },
-    subtotalTTC
+    subtotalTTC,
+    650,
+    {
+      freeShippingEnabled: commerce.freeShippingEnabled,
+      vatDisabled: commerce.vatMode === 'DISABLED',
+      vatRateOverride: commerce.vatMode === 'GLOBAL' ? (commerce.globalVatRate ?? 0) : undefined,
+    }
   );
 
   const estimatedTotal = Number((subtotalTTC + shippingPreview.shippingFeeTTC).toFixed(2));
@@ -97,7 +105,16 @@ export default function CheckoutPage() {
   // Taux de TVA réellement appliqué aux articles du panier (5,5 % pour le bois
   // de chauffage, 0 % sur certaines offres). Afficher le taux de TVA de la
   // livraison (20 %) à côté du montant de TVA des articles était trompeur.
-  const itemsVatRate = subtotalHT > 0 ? Number((((subtotalTTC - subtotalHT) / subtotalHT) * 100).toFixed(2)) : 0;
+  const displaySubtotalHT =
+    commerce.vatMode === 'DISABLED'
+      ? subtotalTTC
+      : commerce.vatMode === 'GLOBAL'
+        ? Number((subtotalTTC / (1 + (commerce.globalVatRate ?? 0) / 100)).toFixed(2))
+        : subtotalHT;
+  const itemsVatRate =
+    commerce.vatMode === 'GLOBAL'
+      ? (commerce.globalVatRate ?? 0)
+      : Number((((subtotalTTC - subtotalHT) / Math.max(subtotalHT, 0.01)) * 100).toFixed(2));
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -454,10 +471,14 @@ export default function CheckoutPage() {
                 <span>Articles ({totalItemsCount} unités)</span>
                 <span className="font-medium text-primaryText">{formatPrice(subtotalTTC, country === 'CH' ? 'CHF' : 'EUR')}</span>
               </div>
-              <div className="flex justify-between items-center">
-                <span>TVA ({String(itemsVatRate).replace('.', ',')}%)</span>
-                <span className="font-medium text-primaryText">{formatPrice(subtotalTTC - subtotalHT, country === 'CH' ? 'CHF' : 'EUR')}</span>
-              </div>
+              {commerce.vatMode !== 'DISABLED' && (
+                <div className="flex justify-between items-center">
+                  <span>TVA ({String(itemsVatRate).replace('.', ',')}%)</span>
+                  <span className="font-medium text-primaryText">
+                    {formatPrice(subtotalTTC - displaySubtotalHT, country === 'CH' ? 'CHF' : 'EUR')}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between items-center text-forest">
                 <span>Livraison par camion avec hayon</span>
                 <span className="font-medium">

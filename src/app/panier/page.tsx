@@ -6,6 +6,7 @@ import { useCart } from '@/context/CartContext';
 import { formatPrice } from '@/lib/pricing';
 import { PLACEHOLDER_IMAGE } from '@/lib/images';
 import { describeAvailabilityIssue, fetchCartAvailability, type CartAvailabilityEntry } from '@/lib/cart-availability';
+import { useCommerceSettings } from '@/lib/use-commerce-settings';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import {
@@ -62,6 +63,18 @@ export default function CartPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cartSignature]);
 
+  const { settings: commerce } = useCommerceSettings();
+  const displaySubtotalHT =
+    commerce.vatMode === 'DISABLED'
+      ? subtotalTTC
+      : commerce.vatMode === 'GLOBAL'
+        ? Number((subtotalTTC / (1 + (commerce.globalVatRate ?? 0) / 100)).toFixed(2))
+        : subtotalHT;
+  const displayVatRate =
+    commerce.vatMode === 'GLOBAL'
+      ? (commerce.globalVatRate ?? 0)
+      : Number((((subtotalTTC - subtotalHT) / Math.max(subtotalHT, 0.01)) * 100).toFixed(2));
+
   const blockedItems = items.filter((item) => describeAvailabilityIssue(issues.get(item.productId)) !== null);
 
   const removeUnavailable = () => {
@@ -69,7 +82,7 @@ export default function CartPage() {
   };
 
   const freeShippingThreshold = 650;
-  const remainingForFree = Math.max(0, freeShippingThreshold - subtotalTTC);
+  const remainingForFree = commerce.freeShippingEnabled ? 0 : Math.max(0, freeShippingThreshold - subtotalTTC);
 
   const handleApplyDiscount = () => {
     setDiscountError('');
@@ -266,17 +279,21 @@ export default function CartPage() {
                 <div className="flex items-center space-x-2 text-xs font-medium text-forest-dark mb-2">
                   <Truck className="w-4 h-4 text-forest shrink-0" />
                   <span>
-                    {remainingForFree > 0
-                      ? `Ajoutez ${formatPrice(remainingForFree)} pour bénéficier de la livraison offerte !`
-                      : 'Votre commande bénéficie de la livraison offerte !'}
+                    {commerce.freeShippingEnabled
+                      ? 'Livraison offerte sur toute la plateforme.'
+                      : remainingForFree > 0
+                        ? `Ajoutez ${formatPrice(remainingForFree)} pour bénéficier de la livraison offerte !`
+                        : 'Votre commande bénéficie de la livraison offerte !'}
                   </span>
                 </div>
-                <div className="w-full bg-forest-200/60 rounded-full h-1.5 overflow-hidden">
-                  <div
-                    className="bg-forest h-1.5 rounded-full transition-all duration-300"
-                    style={{ width: `${Math.min(100, (subtotalTTC / freeShippingThreshold) * 100)}%` }}
-                  />
-                </div>
+                {!commerce.freeShippingEnabled && (
+                  <div className="w-full bg-forest-200/60 rounded-full h-1.5 overflow-hidden">
+                    <div
+                      className="bg-forest h-1.5 rounded-full transition-all duration-300"
+                      style={{ width: `${Math.min(100, (subtotalTTC / freeShippingThreshold) * 100)}%` }}
+                    />
+                  </div>
+                )}
               </div>
             </div>
 
@@ -289,12 +306,14 @@ export default function CartPage() {
               <div className="space-y-2.5 text-xs text-secondaryText">
                 <div className="flex justify-between items-center">
                   <span>Sous-total articles HT</span>
-                  <span className="font-medium text-primaryText">{formatPrice(subtotalHT)}</span>
+                  <span className="font-medium text-primaryText">{formatPrice(displaySubtotalHT)}</span>
                 </div>
-                <div className="flex justify-between items-center">
-                  <span>TVA applicable</span>
-                  <span className="font-medium text-primaryText">{formatPrice(subtotalTTC - subtotalHT)}</span>
-                </div>
+                {commerce.vatMode !== 'DISABLED' && (
+                  <div className="flex justify-between items-center">
+                    <span>TVA ({String(displayVatRate).replace('.', ',')}%)</span>
+                    <span className="font-medium text-primaryText">{formatPrice(subtotalTTC - displaySubtotalHT)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between items-center">
                   <span>Sous-total articles TTC</span>
                   <span className="font-medium text-primaryText">{formatPrice(subtotalTTC)}</span>

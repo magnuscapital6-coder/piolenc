@@ -3,8 +3,9 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
-import { formatPrice } from '@/lib/pricing';
+import { formatPrice, resolveItemVatRate } from '@/lib/pricing';
 import { PLACEHOLDER_IMAGE } from '@/lib/images';
+import { useCommerceSettings } from '@/lib/use-commerce-settings';
 import {
   Truck,
   ShieldCheck,
@@ -49,7 +50,13 @@ export default function ProductClientDetails({
   }
   const [activeImage, setActiveImage] = useState(images[0] || PLACEHOLDER_IMAGE);
 
+  const { settings: commerce } = useCommerceSettings();
   const effectivePriceTTC = product.promoPrice && product.promoPrice > 0 ? product.promoPrice : product.priceTTC;
+  const effectiveVatRate = resolveItemVatRate(Number(product.vatRate ?? 5.5), commerce);
+  const effectivePriceHT =
+    commerce.vatMode === 'DISABLED'
+      ? effectivePriceTTC
+      : Number((effectivePriceTTC / (1 + effectiveVatRate / 100)).toFixed(2));
   const inStock = availableStock(product);
   const isOutOfStock = inStock <= 0 && !product.isPreorderAllowed;
 
@@ -180,7 +187,9 @@ export default function ProductClientDetails({
                 <span className="text-xs text-secondaryText font-medium">TTC</span>
               </div>
               <span className="text-[11px] text-secondaryText block mt-0.5">
-                Dont TVA {String(product.vatRate).replace('.', ',')}% ({formatPrice(product.priceHT)} HT) · {product.unit}
+                {commerce.vatMode === 'DISABLED'
+                  ? `Prix TTC, sans TVA · ${product.unit}`
+                  : `Dont TVA ${String(effectiveVatRate).replace('.', ',')}% (${formatPrice(effectivePriceHT)} HT) · ${product.unit}`}
               </span>
             </div>
 

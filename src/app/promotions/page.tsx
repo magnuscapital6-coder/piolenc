@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { getSiteSettings } from '@/lib/settings';
+import { getCommerceSettings } from '@/lib/commerce';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { formatPrice } from '@/lib/pricing';
@@ -18,6 +19,7 @@ export async function generateMetadata() {
 
 export default async function PromotionsPage() {
   const settings = await getSiteSettings();
+  const commerce = await getCommerceSettings();
   const promoProducts = await prisma.product.findMany({
     where: {
       isActive: true,
@@ -40,7 +42,9 @@ export default async function PromotionsPage() {
               Offres et remises sur le bois de chauffage
             </h1>
             <p className="text-xs sm:text-sm text-secondaryText leading-relaxed">
-              Consultez nos remises directes sur les palettes de bois sec étuvé et granulés de bois, avec livraison offerte dès 650 € d&apos;achat en France et Belgique.
+              {commerce.freeShippingEnabled
+                ? 'Consultez nos remises directes sur les palettes de bois sec étuvé et granulés de bois, avec livraison offerte sur toute la plateforme.'
+                : 'Consultez nos remises directes sur les palettes de bois sec étuvé et granulés de bois, avec livraison offerte dès 650 € d’achat en France et Belgique.'}
             </p>
           </div>
         </div>
