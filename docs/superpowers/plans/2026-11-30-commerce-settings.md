@@ -1229,19 +1229,30 @@ import { getCommerceSettings } from '@/lib/commerce';
 import { resolveItemVatRate } from '@/lib/pricing';
 ```
 
-Remplacer la ligne 152 par :
+Conserver la ligne 152 telle quelle (le taux saisi doit rester stocké sur le produit), puis ajouter juste après :
 
 ```ts
-    const vatRate = resolveItemVatRate(toNumber(body.vatRate, DEFAULT_VAT_RATE), await getCommerceSettings());
+    const effectiveVatRate = resolveItemVatRate(vatRate, await getCommerceSettings());
 ```
+
+Remplacer les lignes 160-161 par :
+
+```ts
+    if (!Number.isFinite(priceHT)) priceHT = round2(priceTTC / (1 + effectiveVatRate / 100));
+    if (!Number.isFinite(priceTTC)) priceTTC = round2(priceHT * (1 + effectiveVatRate / 100));
+```
+
+La ligne 184 (`vatRate,` dans `prisma.product.create`) reste inchangée : aucun taux produit n'est réécrit.
 
 - [ ] **Step 3: API import produit**
 
-Ajouter les mêmes imports et remplacer la ligne 198 par :
+Ajouter les mêmes imports. Conserver la ligne 198, puis ajouter juste après :
 
 ```ts
-  const vatRate = resolveItemVatRate(data.vatRate ?? existing?.vatRate ?? DEFAULT_VAT_RATE, await getCommerceSettings());
+  const effectiveVatRate = resolveItemVatRate(vatRate, await getCommerceSettings());
 ```
+
+Remplacer les lignes 200 et 202 pour utiliser `effectiveVatRate` au lieu de `vatRate`. `data.vatRate` n'est jamais modifié : le taux d'origine reste stocké.
 
 - [ ] **Step 4: Vérifier**
 
