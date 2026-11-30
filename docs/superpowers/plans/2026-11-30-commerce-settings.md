@@ -1147,7 +1147,9 @@ Remplacer les lignes 182-184 par :
 
 - [ ] **Step 7: Textes statiques**
 
-Dans `src/app/boutique/page.tsx`, importer le hook, l'appeler dans le composant, et remplacer la ligne 124 par :
+`src/app/boutique/page.tsx` et `src/app/promotions/page.tsx` sont des composants serveur (imports Prisma, `generateMetadata`, `dynamic = 'force-dynamic'`) : on ne peut pas y appeler le hook client. Lire les réglages côté serveur avec `getCommerceSettings()` dans chaque page async, puis remplacer le texte.
+
+Dans `src/app/boutique/page.tsx`, ajouter `import { getCommerceSettings } from '@/lib/commerce';`, appeler `const commerce = await getCommerceSettings();` dans le composant, et remplacer la ligne 124 par :
 
 ```tsx
               <span className="font-medium text-primaryText block">
@@ -1155,7 +1157,7 @@ Dans `src/app/boutique/page.tsx`, importer le hook, l'appeler dans le composant,
               </span>
 ```
 
-Dans `src/app/promotions/page.tsx`, importer le hook, l'appeler dans le composant, et remplacer la ligne 43 par :
+Dans `src/app/promotions/page.tsx`, ajouter le même import et le même appel, puis remplacer la ligne 43 par :
 
 ```tsx
               {commerce.freeShippingEnabled
