@@ -42,6 +42,8 @@ export default function FAQPage() {
                 <button
                   type="button"
                   onClick={() => toggle(idx)}
+                  aria-expanded={isOpen}
+                  aria-controls={`faq-answer-${idx}`}
                   className="w-full p-5 text-left flex items-center justify-between text-xs sm:text-sm font-semibold font-heading text-primaryText hover:bg-beige-50/50 transition"
                 >
                   <span className="pr-4">{faq.q}</span>
@@ -51,11 +53,15 @@ export default function FAQPage() {
                     }`}
                   />
                 </button>
-                {isOpen && (
-                  <div className="px-5 pb-5 pt-1 text-xs text-secondaryText leading-relaxed border-t border-subtleBorder bg-beige-50/20">
-                    {faq.a}
-                  </div>
-                )}
+                {/* Réponse toujours présente dans le HTML initial pour les
+                    robots et les lecteurs d'écran ; seul l'affichage change. */}
+                <div
+                  id={`faq-answer-${idx}`}
+                  className="px-5 pb-5 pt-1 text-xs text-secondaryText leading-relaxed border-t border-subtleBorder bg-beige-50/20"
+                  style={{ display: isOpen ? 'block' : 'none' }}
+                >
+                  {faq.a}
+                </div>
               </div>
             );
           })}

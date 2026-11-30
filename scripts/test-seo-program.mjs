@@ -88,4 +88,9 @@ assert.match(sitemapSource, /if \(!seo\.allowIndexing\) return \[\]/);
 assert.match(sitemapSource, /\/categories\/\$\{category\.slug\}/);
 assert.match(robotsSource, /if \(!seo\.allowIndexing\)/);
 
-console.log('SEO program: 26 assertions OK');
+const faqPageSource = readFileSync(new URL('../src/app/faq/page.tsx', import.meta.url), 'utf8');
+const faqLayoutSource = readFileSync(new URL('../src/app/faq/layout.tsx', import.meta.url), 'utf8');
+assert.ok(!faqPageSource.includes('{isOpen && ('), 'les réponses FAQ doivent rester dans le DOM');
+assert.match(faqLayoutSource, /faqJsonLd\(FREQUENT_QUESTIONS/);
+
+console.log('SEO program: 28 assertions OK');
