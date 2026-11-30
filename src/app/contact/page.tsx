@@ -3,7 +3,10 @@
 import React, { useState } from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import { COMPANY_EMAIL, COMPANY_PHONE } from '@/lib/seo-copy';
 import { Phone, Mail, MapPin, Clock, Send, CheckCircle2 } from 'lucide-react';
+
+const PHONE_HREF = `tel:${COMPANY_PHONE.replace(/[^+\d]/g, '')}`;
 
 export default function ContactPage() {
   const [name, setName] = useState('');
@@ -12,10 +15,26 @@ export default function ContactPage() {
   const [subject, setSubject] = useState('Demande de devis / renseignement livraison');
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState('');
+  const [sending, setSending] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSending(true);
+    setError('');
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, phone, subject, message }),
+      });
+      if (!response.ok) throw new Error('Envoi refusé');
+      setSubmitted(true);
+    } catch {
+      setError('Impossible d’envoyer votre message. Merci de réessayer ou de nous appeler.');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -49,8 +68,8 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <strong className="text-primaryText block font-semibold text-sm">Téléphone</strong>
-                  <a href="tel:+33329001234" className="text-forest-700 font-semibold hover:underline">
-                    +33 (0)3 29 00 12 34
+                  <a href={PHONE_HREF} className="text-forest-700 font-semibold hover:underline">
+                    {COMPANY_PHONE}
                   </a>
                   <p className="text-[11px] text-secondaryText mt-0.5">Appel non surtaxé</p>
                 </div>
@@ -62,8 +81,8 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <strong className="text-primaryText block font-semibold text-sm">Email</strong>
-                  <a href="mailto:contact@woodmachine-bois.fr" className="text-forest-700 font-semibold hover:underline">
-                    contact@woodmachine-bois.fr
+                  <a href={`mailto:${COMPANY_EMAIL}`} className="text-forest-700 font-semibold hover:underline">
+                    {COMPANY_EMAIL}
                   </a>
                   <p className="text-[11px] text-secondaryText mt-0.5">Réponse rapide sous 24h ouvrées</p>
                 </div>
@@ -171,12 +190,15 @@ export default function ContactPage() {
                   />
                 </div>
 
+                {error && <p className="text-red-700" role="alert">{error}</p>}
+
                 <button
                   type="submit"
-                  className="btn-primary w-full py-3 text-xs"
+                  disabled={sending}
+                  className="btn-primary w-full py-3 text-xs disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   <Send className="w-4 h-4" />
-                  <span>Envoyer ma demande</span>
+                  <span>{sending ? 'Envoi en cours…' : 'Envoyer ma demande'}</span>
                 </button>
               </form>
             )}

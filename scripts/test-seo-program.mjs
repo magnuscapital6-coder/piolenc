@@ -109,4 +109,12 @@ assert.match(productPageSource, /resolveCanonicalSlug\(product\.slug,[\s\S]*cano
 assert.match(productSeoSource, /\['Pouvoir calorifique', product\.calorificValue\]/);
 assert.match(productSeoSource, /calorificValue\?: string \| null/);
 
-console.log('SEO program: 33 assertions OK');
+assert.ok(
+  existsSync(new URL('../src/app/api/contact/route.ts', import.meta.url)),
+  'endpoint contact manquant'
+);
+const contactPageSource = readFileSync(new URL('../src/app/contact/page.tsx', import.meta.url), 'utf8');
+assert.match(contactPageSource, /fetch\('\/api\/contact'/);
+assert.ok(!contactPageSource.includes('contact@woodmachine-bois.fr'));
+
+console.log('SEO program: 36 assertions OK');
