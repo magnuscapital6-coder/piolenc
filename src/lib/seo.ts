@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { prisma } from './prisma';
 import { getSiteUrl } from './site-url';
 import { applySiteSettingsToText, getSiteSettings, type SiteSettingsData } from './settings';
+import { withSiteName } from './seo-program';
 
 /**
  * Référencement et outils Google, pilotés depuis /admin/seo.
@@ -296,12 +297,17 @@ export async function buildPageMetadata(path: string): Promise<Metadata> {
     applySiteSettingsToText(settings.seoDescription, settings).trim() ||
     undefined;
   const url = absoluteUrl(path);
+  const homeTitle =
+    applySiteSettingsToText(settings.seoTitle, settings).trim() ||
+    `${settings.siteName} | ${settings.slogan}`;
+  // Le titre de la page est déjà complet : le template racine ne doit pas
+  // ajouter une seconde fois le nom du site (doublon constaté en production).
   const shareTitle = title
-    ? `${title} | ${settings.siteName}`
-    : applySiteSettingsToText(settings.seoTitle, settings).trim() || `${settings.siteName} | ${settings.slogan}`;
+    ? withSiteName(title, settings.siteName)
+    : withSiteName(homeTitle, settings.siteName, 120);
 
   return {
-    ...(title ? { title } : {}),
+    ...(title ? { title: { absolute: title } } : {}),
     ...(description ? { description } : {}),
     alternates: { canonical: url },
     // Next.js remplace l'objet openGraph du parent au lieu de le fusionner :

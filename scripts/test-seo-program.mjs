@@ -78,4 +78,8 @@ const copySource = readFileSync(new URL('../src/lib/seo-copy.ts', import.meta.ur
 assert.match(settingsSource, /companyEmail: COMPANY_EMAIL/);
 assert.match(copySource, /COMPANY_EMAIL = 'contact@piolencboisdirect\.fr'/);
 
-console.log('SEO program: 21 assertions OK');
+const seoSource = readFileSync(new URL('../src/lib/seo.ts', import.meta.url), 'utf8');
+assert.match(seoSource, /title:\s*\{\s*absolute:\s*title\s*\}/, 'buildPageMetadata doit utiliser un titre absolu');
+assert.match(seoSource, /withSiteName\(title,\s*settings\.siteName\)/, 'shareTitle doit utiliser withSiteName');
+
+console.log('SEO program: 23 assertions OK');
