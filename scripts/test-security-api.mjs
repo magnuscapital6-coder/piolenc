@@ -91,7 +91,17 @@ async function main() {
       items: [{ productId: product.id, quantity: 1, priceTTC: 1, unitPriceTTC: 1, priceHT: 0.01 }],
     };
     const { status: code, json } = await status('POST', '/api/checkout', payload);
-    const expectedTotal = Number((product.priceTTC + 49).toFixed(2));
+    // Le total attendu suit les réglages commerciaux réels : la livraison peut
+    // être offerte globalement ou par seuil, sans que ce soit une faille de prix.
+    const [siteSettings, commerceSettings] = await Promise.all([
+      prisma.siteSetting.findFirst(),
+      prisma.commerceSetting.findFirst(),
+    ]);
+    const freeShippingEnabled = commerceSettings?.freeShippingEnabled ?? false;
+    const freeShippingThreshold = siteSettings?.freeShippingThreshold ?? 650;
+    const shippingFeeTTC =
+      freeShippingEnabled || product.priceTTC >= freeShippingThreshold ? 0 : 49;
+    const expectedTotal = Number((product.priceTTC + shippingFeeTTC).toFixed(2));
     check(
       'Le prix envoyé par le navigateur est ignoré (recalcul serveur)',
       code === 200 && json?.totalAmount === expectedTotal,
