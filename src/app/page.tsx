@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { prisma } from '@/lib/prisma';
 import { getSiteSettings } from '@/lib/settings';
 import Navbar from '@/components/Navbar';
@@ -124,12 +125,18 @@ export default async function HomePage() {
               {/* Right Column: Authentic Photography */}
               <div className="lg:col-span-5">
                 <div className="relative rounded-xl overflow-hidden border border-subtleBorder bg-ivory shadow-subtle">
-                  <img
-                    src={settings.heroImageUrl}
-                    alt={settings.heroImageCaption || 'Bois de chauffage livré sur palette'}
-                    className="w-full h-80 sm:h-96 object-cover"
-                    loading="eager"
-                  />
+                  {/* Image LCP : chargée immédiatement, en priorité réseau haute. */}
+                  <div className="relative h-80 sm:h-96 w-full">
+                    <Image
+                      src={settings.heroImageUrl || PLACEHOLDER_IMAGE}
+                      alt={settings.heroImageCaption || 'Bois de chauffage livré sur palette'}
+                      fill
+                      sizes="(max-width: 1024px) 100vw, 40vw"
+                      className="object-cover"
+                      loading="eager"
+                      fetchPriority="high"
+                    />
+                  </div>
                   {(settings.heroImageCaption || settings.heroImageCaptionSub || settings.heroImageBadge) && (
                     <div className="p-4 bg-white border-t border-subtleBorder flex items-center justify-between text-xs">
                       <div>
@@ -178,13 +185,13 @@ export default async function HomePage() {
                 href={`/boutique?categorie=${cat.slug}`}
                 className="group bg-white rounded-xl border border-subtleBorder overflow-hidden hover:border-forest transition-colors duration-150 flex flex-col"
               >
-                <div className="h-44 overflow-hidden bg-ivory">
-                  <img
+                <div className="relative h-44 overflow-hidden bg-ivory">
+                  <Image
                     src={cat.imageUrl || PLACEHOLDER_IMAGE}
                     alt={`Catégorie : ${cat.name}`}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                    loading="lazy"
-                    decoding="async"
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                    className="object-cover group-hover:scale-105 transition-transform duration-200"
                   />
                 </div>
                 <div className="p-4 flex-1 flex flex-col justify-between">
@@ -248,12 +255,12 @@ export default async function HomePage() {
                     <div>
                       {/* Product Image */}
                       <Link href={`/produit/${prod.slug}`} className="block relative h-48 bg-ivory overflow-hidden">
-                        <img
+                        <Image
                           src={mainImg}
                           alt={prod.species ? `Bûches de ${prod.species} - ${prod.name}` : prod.name}
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                          decoding="async"
+                          fill
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                          className="object-cover"
                         />
                         {prod.logLength ? (
                           <span className="absolute top-2.5 left-2.5 badge-neutral bg-white/90 backdrop-blur-sm text-[10px]">

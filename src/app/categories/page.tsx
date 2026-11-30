@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { prisma } from '@/lib/prisma';
 import { getSiteSettings } from '@/lib/settings';
 import Navbar from '@/components/Navbar';
@@ -45,12 +46,12 @@ export default async function CategoriesPage() {
               className="bg-white rounded-xl border border-subtleBorder overflow-hidden flex flex-col sm:flex-row hover:border-forest/80 transition-colors duration-150"
             >
               <div className="sm:w-1/2 h-48 sm:h-auto relative overflow-hidden bg-ivory">
-                <img
+                <Image
                   src={c.imageUrl || PLACEHOLDER_IMAGE}
-                  loading="lazy"
-                  decoding="async"
                   alt={c.name}
-                  className="w-full h-full object-cover"
+                  fill
+                  sizes="(max-width: 640px) 100vw, 50vw"
+                  className="object-cover"
                 />
               </div>
 

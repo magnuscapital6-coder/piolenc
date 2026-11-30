@@ -2,21 +2,27 @@ import React from 'react';
 import Link from 'next/link';
 import { Flame, Phone, Mail, MapPin, Clock, ShieldCheck, Truck, CreditCard } from 'lucide-react';
 import { SiteSettingsData } from '@/lib/settings';
+import {
+  COMPANY_EMAIL,
+  COMPANY_PHONE,
+  DELIVERY_ZONES_TEXT,
+  SITE_NAME,
+} from '@/lib/seo-copy';
 
 interface FooterProps {
   settings?: Partial<SiteSettingsData>;
 }
 
 export default function Footer({ settings }: FooterProps) {
-  const siteName = settings?.siteName || 'piolencboisdirect';
+  const siteName = settings?.siteName || SITE_NAME;
   const companyName = settings?.companyName || 'Piolenc Bois Direct SAS';
   const companyAddress = settings?.companyAddress || '14 Rue des Scieries, 88200 Remiremont, France';
-  const companyPhone = settings?.companyPhone || '+33 (0)3 29 00 12 34';
-  const companyEmail = settings?.companyEmail || 'contact@woodmachine-bois.fr';
+  const companyPhone = settings?.companyPhone || COMPANY_PHONE;
+  const companyEmail = settings?.companyEmail || COMPANY_EMAIL;
   const supportHours = settings?.supportHours || 'Du Lundi au Vendredi de 8h00 à 19h00, Samedi de 8h30 à 13h00';
   const siret = settings?.companySiret || '892 341 982 00019';
   const vatNumber = settings?.companyVatNumber || 'FR 34 892341982';
-  const deliveryZones = settings?.deliveryZonesText || 'France métropolitaine, Belgique, Allemagne, Suisse';
+  const deliveryZones = settings?.deliveryZonesText || DELIVERY_ZONES_TEXT;
 
   return (
     <footer className="bg-forest-dark text-ivory border-t border-forest-dark/80 font-sans">
@@ -170,7 +176,7 @@ export default function Footer({ settings }: FooterProps) {
             <span>·</span>
             <Link href="/livraison-et-retours" className="hover:text-white">Livraison</Link>
             <span>·</span>
-            <Link href="/admin" className="text-beige/90 hover:text-white font-medium">Administration</Link>
+            <Link href="/a-propos" className="hover:text-white">À propos</Link>
           </div>
         </div>
       </div>

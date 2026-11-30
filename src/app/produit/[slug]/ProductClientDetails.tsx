@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useCart } from '@/context/CartContext';
 import { formatPrice, resolveItemVatRate } from '@/lib/pricing';
 import { PLACEHOLDER_IMAGE } from '@/lib/images';
@@ -84,12 +85,14 @@ export default function ProductClientDetails({
         {/* Left Column: Gallery (6 cols) */}
         <div className="lg:col-span-6 space-y-4">
           <div className="relative rounded-xl overflow-hidden bg-ivory border border-subtleBorder aspect-[4/3]">
-            <img
+            <Image
               src={activeImage || images[0] || PLACEHOLDER_IMAGE}
               alt={product.name}
-              className="w-full h-full object-cover"
+              fill
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="object-cover"
               loading="eager"
-              decoding="async"
+              fetchPriority="high"
             />
             {product.humidityRate ? (
               <div className="absolute top-3 left-3 badge-neutral bg-white/95 text-[11px] font-medium">
@@ -110,12 +113,12 @@ export default function ProductClientDetails({
                   key={idx}
                   type="button"
                   onClick={() => setActiveImage(img)}
-                  className={`w-[72px] h-[72px] rounded-lg overflow-hidden border transition-colors shrink-0 bg-ivory ${
+                  className={`relative w-[72px] h-[72px] rounded-lg overflow-hidden border transition-colors shrink-0 bg-ivory ${
                     activeImage === img ? 'border-forest ring-1 ring-forest' : 'border-subtleBorder opacity-80'
                   }`}
                   aria-label={`Afficher la photo ${idx + 1}`}
                 >
-                  <img src={img} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
+                  <Image src={img} alt="" fill sizes="72px" className="object-cover" />
                 </button>
               ))}
             </div>

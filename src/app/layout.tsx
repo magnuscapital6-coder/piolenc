@@ -1,5 +1,21 @@
 import type { Metadata } from 'next';
+import { Inter, Poppins } from 'next/font/google';
 import './globals.css';
+
+// Self-hébergement des polices : une seule requête locale, sans bloquer le
+// rendu sur fonts.googleapis.com (LCP moins rapide sur le réseau public).
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+  variable: '--font-inter',
+});
+const poppins = Poppins({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  display: 'swap',
+  variable: '--font-poppins',
+});
 import { applySiteSettingsToText, getSiteSettings } from '@/lib/settings';
 import { generateThemeCss } from '@/lib/colors';
 import { CartProvider } from '@/context/CartContext';
@@ -88,7 +104,7 @@ export default async function RootLayout({
   );
 
   return (
-    <html lang="fr" className="scroll-smooth">
+    <html lang="fr" className={`scroll-smooth ${inter.variable} ${poppins.variable}`}>
       <head>
         {/* Les balises d'icônes sont générées par generateMetadata (icônes
             versionnées + apple-touch-icon), pour éviter les doublons. */}

@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
@@ -120,13 +121,13 @@ export default async function CategoryLandingPage({
               href={`/produit/${product.slug}`}
               className="bg-white rounded-xl border border-subtleBorder p-4 space-y-2 hover:border-forest/80 transition-colors"
             >
-              <div className="h-40 w-full overflow-hidden rounded-lg bg-ivory">
-                <img
+              <div className="relative h-40 w-full overflow-hidden rounded-lg bg-ivory">
+                <Image
                   src={firstProductImage(product.images)}
                   alt={product.name}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-40 w-full object-cover"
+                  fill
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  className="object-cover"
                 />
               </div>
               <h2 className="text-sm font-semibold text-primaryText">{product.name}</h2>

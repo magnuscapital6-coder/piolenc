@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useCart } from '@/context/CartContext';
 import { 
   Flame, 
@@ -100,9 +101,12 @@ export default function Navbar({
           {/* Brand Logo - Completely unboxed without stacked subtitle */}
           <Link href="/" className="flex items-center space-x-2.5 sm:space-x-3 group min-w-0">
             {logoUrl ? (
-              <img
+              <Image
                 src={logoUrl}
                 alt={siteName}
+                width={220}
+                height={44}
+                unoptimized={/\.svg(?:\?|$)/i.test(logoUrl)}
                 className="h-9 sm:h-11 w-auto max-w-[180px] sm:max-w-[220px] object-contain shrink-0"
               />
             ) : (

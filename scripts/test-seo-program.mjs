@@ -117,4 +117,24 @@ const contactPageSource = readFileSync(new URL('../src/app/contact/page.tsx', im
 assert.match(contactPageSource, /fetch\('\/api\/contact'/);
 assert.ok(!contactPageSource.includes('contact@woodmachine-bois.fr'));
 
-console.log('SEO program: 36 assertions OK');
+const globals = readFileSync(new URL('../src/app/globals.css', import.meta.url), 'utf8');
+const footerSource = readFileSync(new URL('../src/components/Footer.tsx', import.meta.url), 'utf8');
+const layoutSource = readFileSync(new URL('../src/app/layout.tsx', import.meta.url), 'utf8');
+assert.ok(!globals.includes('fonts.googleapis.com'), 'Google Fonts doit être self-hosté via next/font');
+assert.match(layoutSource, /next\/font\/google/);
+assert.ok(!footerSource.includes('href="/admin"'), 'le lien admin public doit être retiré');
+
+const imagePages = [
+  '../src/app/page.tsx',
+  '../src/app/catalogue/page.tsx',
+  '../src/app/boutique/page.tsx',
+  '../src/app/categories/page.tsx',
+  '../src/components/Navbar.tsx',
+];
+for (const file of imagePages) {
+  const source = readFileSync(new URL(file, import.meta.url), 'utf8');
+  assert.ok(!source.includes('<img'), `${file} doit utiliser next/image`);
+  assert.match(source, /from 'next\/image'/);
+}
+
+console.log('SEO program: 49 assertions OK');

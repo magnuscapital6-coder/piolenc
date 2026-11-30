@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { prisma } from '@/lib/prisma';
 import { getSiteSettings } from '@/lib/settings';
 import Navbar from '@/components/Navbar';
@@ -60,12 +61,12 @@ export default async function CatalogPage() {
               >
                 <div>
                   <div className="relative h-52 overflow-hidden bg-ivory">
-                    <img
+                    <Image
                       src={parsedImages[0] || PLACEHOLDER_IMAGE}
-                      loading="lazy"
-                      decoding="async"
                       alt={prod.name}
-                      className="w-full h-full object-cover"
+                      fill
+                      sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      className="object-cover"
                     />
                     {prod.humidityRate ? (
                       <div className="absolute top-2.5 left-2.5 badge-neutral bg-white/90 backdrop-blur-sm text-[10px]">
