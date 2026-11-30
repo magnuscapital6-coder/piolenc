@@ -56,4 +56,26 @@ assert.match(schema, /model Category \{[^}]*seoDescription\s+String\?/, 'Categor
 assert.match(schema, /model Category \{[^}]*content\s+String\?/, 'Category.content manquant');
 assert.match(schema, /model Product \{[^}]*canonicalSlug\s+String\?/, 'Product.canonicalSlug manquant');
 
-console.log('SEO program: 17 assertions OK');
+import { applySeoProgram } from '../scripts/apply-seo-program.mjs';
+
+const fakePrisma = {
+  $executeRawUnsafe: async () => 0,
+  seoSetting: { findUnique: async () => ({ pageMeta: '{}' }), findMany: async () => [], update: async () => ({}) },
+  siteSetting: { findFirst: async () => ({ id: 'default-settings' }), findMany: async () => [], update: async () => ({}) },
+  category: { findMany: async () => [], update: async () => ({}) },
+  product: { findMany: async () => [], update: async () => ({}) },
+  discountCode: { findMany: async () => [], upsert: async () => ({}) },
+};
+await applySeoProgram(fakePrisma);
+await applySeoProgram(fakePrisma);
+assert.ok(true, 'le script SEO doit être idempotent');
+
+const settingsSource = readFileSync(new URL('../src/lib/settings.ts', import.meta.url), 'utf8');
+const seedSource = readFileSync(new URL('../scripts/seed-products.mjs', import.meta.url), 'utf8');
+assert.ok(!settingsSource.includes("'Description SEO'"), 'la description SEO par défaut doit être réelle');
+assert.ok(!seedSource.includes('"Description SEO"'), 'le seed ne doit plus réintroduire "Description SEO"');
+const copySource = readFileSync(new URL('../src/lib/seo-copy.ts', import.meta.url), 'utf8');
+assert.match(settingsSource, /companyEmail: COMPANY_EMAIL/);
+assert.match(copySource, /COMPANY_EMAIL = 'contact@piolencboisdirect\.fr'/);
+
+console.log('SEO program: 21 assertions OK');

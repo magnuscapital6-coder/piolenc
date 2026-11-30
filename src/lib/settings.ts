@@ -1,4 +1,23 @@
 import { prisma } from './prisma';
+import {
+  CGV_TEXT,
+  COOKIE_POLICY,
+  COMPANY_EMAIL,
+  COMPANY_PHONE,
+  DELIVERY_TEXT,
+  DELIVERY_ZONES_TEXT,
+  LEGAL_MENTIONS,
+  PRIVACY_POLICY,
+  SEO_DESCRIPTION,
+  SEO_TITLE,
+  SITE_NAME,
+} from './seo-copy';
+
+/** Anciennes valeurs encore présentes dans certains textes en base. */
+const LEGACY_SITE_NAME = 'piolencboisdirect';
+const LEGACY_COMPANY_EMAIL = 'contact@woodmachine-bois.fr';
+const LEGACY_COMPANY_PHONE = '+33 (0)3 29 00 12 34';
+const LEGACY_DELIVERY_ZONES = 'France métropolitaine, Belgique, Allemagne, Suisse';
 
 // Dernière copie lue des réglages : elle sert UNIQUEMENT de secours si la base
 // est injoignable, jamais de source fraîche. Le cache à durée de vie (5 minutes)
@@ -83,7 +102,7 @@ export interface SiteSettingsData {
 
 export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
   id: 'default-settings',
-  siteName: 'piolencboisdirect',
+  siteName: SITE_NAME,
   slogan: 'Votre spécialiste du bois de chauffage premium',
   logoUrl: '/logo.svg',
   showSiteName: true,
@@ -116,10 +135,10 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
   companySiret: '892 341 982 00019',
   companyVatNumber: 'FR 34 892341982',
   companyAddress: '14 Rue des Scieries, 88200 Remiremont, France',
-  companyPhone: '+33 (0)3 29 00 12 34',
-  companyEmail: 'contact@woodmachine-bois.fr',
+  companyPhone: COMPANY_PHONE,
+  companyEmail: COMPANY_EMAIL,
   supportHours: 'Du Lundi au Vendredi de 8h00 à 19h00, Samedi de 8h30 à 13h00',
-  deliveryZonesText: 'France métropolitaine, Belgique, Allemagne, Suisse',
+  deliveryZonesText: DELIVERY_ZONES_TEXT,
   bankName: 'BNP Paribas France',
   bankBeneficiary: 'Piolenc Bois Direct SAS',
   bankIban: 'FR76 3000 4012 3400 0123 4567 890',
@@ -130,24 +149,24 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
   supportedCurrencies: ['EUR', 'CHF'],
   defaultCurrency: 'EUR',
   activeLanguages: ['fr', 'de', 'nl'],
-  cgvText: 'Conditions Générales de Vente de {{siteName}} - Spécialiste Bois de Chauffage...',
-  privacyPolicyText: 'Politique de confidentialité de {{siteName}} conforme RGPD...',
-  cookiePolicyText: 'Politique relative aux cookies de {{siteName}}...',
-  legalMentionsText: 'Mentions Légales - {{companyName}} - {{companyAddress}} - {{companyEmail}}...',
-  deliveryPolicyText: 'Modalités de livraison : Livraison par camion porteur 19T ou 26T équipé d\'un hayon et transpalette tout terrain...',
-  seoTitle: 'piolencboisdirect | Bois de chauffage sec, étuvé et certifié livré chez vous',
-  seoDescription: 'Commandez en ligne votre bois de chauffage premium : chêne, hêtre, charme séché sous 20% d\'humidité. Livraison à domicile avec hayon.',
+  cgvText: CGV_TEXT,
+  privacyPolicyText: PRIVACY_POLICY,
+  cookiePolicyText: COOKIE_POLICY,
+  legalMentionsText: LEGAL_MENTIONS,
+  deliveryPolicyText: DELIVERY_TEXT,
+  seoTitle: SEO_TITLE,
+  seoDescription: SEO_DESCRIPTION,
   socialLinks: {
-    facebook: 'https://facebook.com/woodmachine',
-    instagram: 'https://instagram.com/woodmachine',
+    facebook: 'https://facebook.com/piolencboisdirect',
+    instagram: 'https://instagram.com/piolencboisdirect',
   },
   freeShippingThreshold: 650.0,
   emailProvider: 'log',
   smtpHost: 'smtp.example.com',
   smtpPort: 587,
-  smtpUser: 'contact@woodmachine-bois.fr',
-  smtpFrom: 'Piolenc Bois Direct <contact@woodmachine-bois.fr>',
-  adminNotificationEmail: 'commandes@woodmachine.fr',
+  smtpUser: COMPANY_EMAIL,
+  smtpFrom: `${SITE_NAME} <${COMPANY_EMAIL}>`,
+  adminNotificationEmail: 'serviceclient@piolencboisdirect.fr',
   isPublished: true,
 };
 
@@ -181,13 +200,13 @@ export function applySiteSettingsToText(
   result = result.split(DEFAULT_SITE_SETTINGS.companyName).join(companyNameToken);
 
   const legacyReplacements: Array<[string, string | undefined]> = [
-    [DEFAULT_SITE_SETTINGS.siteName, settings.siteName],
+    [LEGACY_SITE_NAME, settings.siteName],
     [DEFAULT_SITE_SETTINGS.companyAddress, settings.companyAddress],
-    [DEFAULT_SITE_SETTINGS.companyEmail, settings.companyEmail],
-    [DEFAULT_SITE_SETTINGS.companyPhone, settings.companyPhone],
+    [LEGACY_COMPANY_EMAIL, settings.companyEmail],
+    [LEGACY_COMPANY_PHONE, settings.companyPhone],
     [DEFAULT_SITE_SETTINGS.companySiret, settings.companySiret],
     [DEFAULT_SITE_SETTINGS.companyVatNumber, settings.companyVatNumber],
-    [DEFAULT_SITE_SETTINGS.deliveryZonesText, settings.deliveryZonesText ?? ''],
+    [LEGACY_DELIVERY_ZONES, settings.deliveryZonesText ?? ''],
   ];
 
   for (const [legacyValue, currentValue] of legacyReplacements) {
