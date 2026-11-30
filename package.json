@@ -18,6 +18,8 @@
     "test:scenarios": "node scripts/test-scenarios.mjs",
     "test:commerce": "node scripts/test-commerce-settings.mjs",
     "test:security": "node scripts/test-security-api.mjs",
+    "test:seo": "node scripts/test-seo-program.mjs",
+    "seo:apply": "node scripts/apply-seo-program.mjs",
     "db:seed:accounts": "node scripts/seed-admin-accounts.mjs",
     "test:replay": "node scripts/posthog-replay.check.mjs"
   },
