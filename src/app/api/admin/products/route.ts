@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser, hasPermission } from '@/lib/auth';
 import { invalidateProductsCache, invalidateCategoriesCache } from '@/lib/settings';
+import { getCommerceSettings } from '@/lib/commerce';
+import { resolveItemVatRate } from '@/lib/pricing';
 
 export const dynamic = 'force-dynamic';
 
@@ -150,6 +152,9 @@ export async function POST(request: Request) {
     if (!category) return NextResponse.json({ error: 'Catégorie introuvable' }, { status: 400 });
 
     const vatRate = toNumber(body.vatRate, DEFAULT_VAT_RATE);
+    // Le taux saisi reste stocké sur le produit ; le taux effectif ne sert
+    // qu'à convertir l'un des montants saisis dans l'autre.
+    const effectiveVatRate = resolveItemVatRate(vatRate, await getCommerceSettings());
     // Le catalogue s'affiche TTC : les deux montants restent cohérents quel que
     // soit celui saisi par l'exploitant.
     let priceHT = toNumber(body.priceHT, NaN);
@@ -157,8 +162,8 @@ export async function POST(request: Request) {
     if (!Number.isFinite(priceHT) && !Number.isFinite(priceTTC)) {
       return NextResponse.json({ error: 'Renseignez un prix HT ou TTC' }, { status: 400 });
     }
-    if (!Number.isFinite(priceHT)) priceHT = round2(priceTTC / (1 + vatRate / 100));
-    if (!Number.isFinite(priceTTC)) priceTTC = round2(priceHT * (1 + vatRate / 100));
+    if (!Number.isFinite(priceHT)) priceHT = round2(priceTTC / (1 + effectiveVatRate / 100));
+    if (!Number.isFinite(priceTTC)) priceTTC = round2(priceHT * (1 + effectiveVatRate / 100));
 
     const slug = await freeSlug(toText(body.slug) ? slugifyName(toText(body.slug)) : slugifyName(name));
     const reference = await freeReference(

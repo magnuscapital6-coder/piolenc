@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import AdminLayout from '@/components/AdminLayout';
 import ProductImportTool from '@/components/ProductImportTool';
 import { formatPrice } from '@/lib/pricing';
+import { resolveItemVatRate } from '@/lib/pricing';
+import { useCommerceSettings } from '@/lib/use-commerce-settings';
 import { PLACEHOLDER_IMAGE } from '@/lib/images';
 import { buildCatalogueBackup, type CatalogueBackupProgress } from '@/lib/catalogue-backup';
 import {
@@ -152,6 +154,7 @@ function firstImage(images: unknown): string {
 }
 
 export default function AdminProductsPage() {
+  const { settings: commerce } = useCommerceSettings();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -204,8 +207,8 @@ export default function AdminProductsPage() {
 
   /** Les deux montants restent cohérents : saisir l'un recalcule l'autre. */
   const syncPrice = (field: 'priceHT' | 'priceTTC', value: string) => {
-    const vat = Number(form?.vatRate ?? 5.5);
-    const rate = Number.isFinite(vat) ? vat : 5.5;
+    const raw = Number(form?.vatRate ?? 5.5);
+    const rate = resolveItemVatRate(Number.isFinite(raw) ? raw : 5.5, commerce);
     const amount = Number(value.replace(',', '.'));
     if (field === 'priceHT') {
       patch({ priceHT: value, ...(Number.isFinite(amount) ? { priceTTC: (Math.round(amount * (1 + rate / 100) * 100) / 100).toFixed(2) } : {}) });

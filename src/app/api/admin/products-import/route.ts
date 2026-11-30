@@ -4,6 +4,8 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser, hasPermission } from '@/lib/auth';
 import { invalidateProductsCache, invalidateCategoriesCache } from '@/lib/settings';
 import { csvToProducts, looksLikeCsv } from '@/lib/product-csv';
+import { getCommerceSettings } from '@/lib/commerce';
+import { resolveItemVatRate } from '@/lib/pricing';
 
 export const dynamic = 'force-dynamic';
 
@@ -116,10 +118,10 @@ async function freeReference(base: string, excludeId?: string): Promise<string> 
  * écrites : un import partiel ne peut pas effacer le reste de la fiche. En
  * création, les valeurs par défaut du catalogue complètent les colonnes vides.
  */
-function buildData(
+async function buildData(
   item: IncomingProduct,
   options: { create: boolean; existing?: Record<string, any> }
-): Record<string, any> {
+): Promise<Record<string, any>> {
   const { create, existing } = options;
   const data: Record<string, any> = {};
 
@@ -195,11 +197,14 @@ function buildData(
   }
 
   // Prix : un montant seul recalcule l'autre pour rester cohérent HT / TTC.
+  // Le taux saisi reste stocké dans data.vatRate ; seul le calcul de conversion
+  // utilise le taux effectif issu des réglages commerciaux.
   const vatRate = data.vatRate ?? existing?.vatRate ?? DEFAULT_VAT_RATE;
+  const effectiveVatRate = resolveItemVatRate(vatRate, await getCommerceSettings());
   if (data.priceHT !== undefined && data.priceTTC === undefined) {
-    data.priceTTC = round2(data.priceHT * (1 + vatRate / 100));
+    data.priceTTC = round2(data.priceHT * (1 + effectiveVatRate / 100));
   } else if (data.priceTTC !== undefined && data.priceHT === undefined) {
-    data.priceHT = round2(data.priceTTC / (1 + vatRate / 100));
+    data.priceHT = round2(data.priceTTC / (1 + effectiveVatRate / 100));
   }
 
   if (create) {
@@ -319,7 +324,7 @@ export async function POST(request: Request) {
       }
 
       if (existing) {
-        const data = buildData(item, { create: false, existing });
+        const data = await buildData(item, { create: false, existing });
 
         if (slugInput && slugInput !== existing.slug) {
           const slug = await freeSlug(slugInput, existing.id);
@@ -359,7 +364,7 @@ export async function POST(request: Request) {
       // `buildData` garantit les colonnes obligatoires en création ; le type de
       // création généré par Prisma ne sait pas suivre une construction dynamique.
       const createData = {
-        ...buildData(item, { create: true }),
+        ...(await buildData(item, { create: true })),
         reference,
         slug,
         name,
