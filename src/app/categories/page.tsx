@@ -64,7 +64,7 @@ export default async function CategoriesPage() {
                 </div>
 
                 <Link
-                  href={`/boutique?categorie=${c.slug}`}
+                  href={`/categories/${c.slug}`}
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-forest hover:text-forest-dark transition-colors"
                 >
                   <span>Voir les produits du rayon</span>

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import {
   withSiteName,
   makeProductSeoTitle,
@@ -93,4 +93,11 @@ const faqLayoutSource = readFileSync(new URL('../src/app/faq/layout.tsx', import
 assert.ok(!faqPageSource.includes('{isOpen && ('), 'les réponses FAQ doivent rester dans le DOM');
 assert.match(faqLayoutSource, /faqJsonLd\(FREQUENT_QUESTIONS/);
 
-console.log('SEO program: 28 assertions OK');
+assert.ok(
+  existsSync(new URL('../src/app/categories/[slug]/page.tsx', import.meta.url)),
+  'landing catégorie manquante'
+);
+const categoryIndex = readFileSync(new URL('../src/app/categories/page.tsx', import.meta.url), 'utf8');
+assert.match(categoryIndex, /href=\{`\/categories\/\$\{c\.slug\}`\}/);
+
+console.log('SEO program: 30 assertions OK');
