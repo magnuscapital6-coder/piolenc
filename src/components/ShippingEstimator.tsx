@@ -150,9 +150,9 @@ export default function ShippingEstimator() {
               Destination : {country} ({postalCode})
             </h3>
 
-            {/* Price display */}
+            {/* Price display : en mode seuil, le supplément accès difficile reste dû. */}
             <div className="bg-white p-4 rounded-lg border border-subtleBorder text-center mb-4">
-              {result.isEligibleForFreeShipping ? (
+              {result.isEligibleForFreeShipping && (commerce.freeShippingEnabled || !difficultAccess) ? (
                 <div>
                   <span className="font-poppins font-semibold text-xl text-statusSuccess">LIVRAISON OFFERTE</span>
                   <p className="text-[11px] text-secondaryText mt-1">

@@ -1099,7 +1099,7 @@ Remplacer l'appel (lignes 16-25) par :
 Remplacer le bloc d'affichage (147-163) par :
 
 ```tsx
-              {result.isEligibleForFreeShipping ? (
+              {result.isEligibleForFreeShipping && (commerce.freeShippingEnabled || !difficultAccess) ? (
                 <div>
                   <span className="font-poppins font-semibold text-xl text-statusSuccess">LIVRAISON OFFERTE</span>
                   <p className="text-[11px] text-secondaryText mt-1">
