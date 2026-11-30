@@ -2,6 +2,12 @@ import nodemailer from 'nodemailer';
 import { prisma } from './prisma';
 import { getSiteSettings } from './settings';
 
+export interface EmailAttachment {
+  filename: string;
+  content: Buffer;
+  contentType?: string;
+}
+
 export interface EmailPayload {
   templateId: number;
   recipientEmail: string;
@@ -10,6 +16,7 @@ export interface EmailPayload {
   htmlContent: string;
   textContent: string;
   idempotencyKey?: string;
+  attachments?: EmailAttachment[];
 }
 
 /**
@@ -189,6 +196,7 @@ export async function dispatchTransactionalEmail(payload: EmailPayload): Promise
         subject: payload.subject,
         text: payload.textContent,
         html: payload.htmlContent,
+        attachments: payload.attachments,
       });
 
       await prisma.emailLog.update({

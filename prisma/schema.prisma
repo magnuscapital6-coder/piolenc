@@ -552,3 +552,17 @@ model CommerceSetting {
   updatedAt DateTime @updatedAt
   createdAt DateTime @default(now())
 }
+
+// Visuels du catalogue absents du déploiement, servis par GET /media/<clé>.
+// La table existe en base depuis la migration 20261027120000_catalog_image ;
+// ce modèle manquant faisait échouer le typage du client Prisma.
+model CatalogImage {
+  path      String   @id
+  mimeType  String
+  byteSize  Int
+  bytes     Bytes
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([updatedAt])
+}
